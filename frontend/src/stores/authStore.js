@@ -14,15 +14,25 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    login(email) {
-      // Sprint atual: acesso demonstrativo sem integração ou validação de credenciais.
-      // A autenticação real será reativada quando a API estiver disponível.
-      const nome = email?.trim().split('@')[0] || 'Visitante'
-      this.token = 'acesso-demonstracao'
-      this.usuario = { nome, perfil: 'DEMO', email: email?.trim() || null }
-      localStorage.setItem('token', this.token)
-      localStorage.setItem('cyra_usuario', JSON.stringify(this.usuario))
-      return this.usuario
+    async login(email, senha) {
+      this.carregando = true
+      try {
+        const { data } = await api.post('/auth/login', {
+          email: email.trim().toLowerCase(),
+          senha
+        })
+        this.token = data.token
+        this.usuario = {
+          nome: data.nome,
+          perfil: data.perfil,
+          email: email.trim().toLowerCase()
+        }
+        localStorage.setItem('token', this.token)
+        localStorage.setItem('cyra_usuario', JSON.stringify(this.usuario))
+        return this.usuario
+      } finally {
+        this.carregando = false
+      }
     },
 
     async register(nome, email, senha) {

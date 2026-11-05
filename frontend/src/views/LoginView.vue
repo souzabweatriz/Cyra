@@ -9,10 +9,23 @@ const route = useRoute()
 const email = ref('')
 const senha = ref('')
 const mostrarSenha = ref(false)
+const erro = ref('')
+const carregando = ref(false)
 
-function entrar() {
-  auth.login(email.value)
-  router.push(route.query.redirect || '/dashboard')
+async function entrar() {
+  erro.value = ''
+  carregando.value = true
+  try {
+    await auth.login(email.value, senha.value)
+    router.push(route.query.redirect || '/dashboard')
+  } catch (error) {
+    const dados = error.response?.data
+    erro.value = dados?.campos
+      ? Object.values(dados.campos).join(' ')
+      : (dados?.mensagem || 'Não foi possível entrar. Tente novamente.')
+  } finally {
+    carregando.value = false
+  }
 }
 </script>
 
@@ -29,12 +42,13 @@ function entrar() {
       <form @submit.prevent="entrar">
         <router-link to="/" class="back">← Voltar para a página inicial</router-link>
         <h1>Entrar na plataforma</h1>
-        <p>Acesso demonstrativo: preencha os campos se desejar ou entre diretamente.</p>
-        <label>E-MAIL CORPORATIVO<input v-model="email" type="text" autocomplete="username"></label>
+        <p>Entre com suas credenciais para acessar a plataforma.</p>
+        <label>E-MAIL CORPORATIVO<input v-model="email" type="email" autocomplete="username" required></label>
         <label>SENHA<span><input v-model="senha" :type="mostrarSenha ? 'text' : 'password'"
-              autocomplete="current-password"><button type="button"
+              autocomplete="current-password" required><button type="button"
               @click="mostrarSenha = !mostrarSenha">◉</button></span></label>
-        <button class="enter">Entrar</button>
+        <p v-if="erro" class="error" role="alert">{{ erro }}</p>
+        <button class="enter" :disabled="carregando">{{ carregando ? 'Entrando...' : 'Entrar' }}</button>
         <p class="register">Não tem conta? <router-link to="/cadastro">Cadastre-se</router-link></p>
       </form>
     </section>
@@ -193,6 +207,17 @@ function entrar() {
 .enter:hover {
   background: #4c67b5;
   transform: translateY(-2px)
+}
+
+.enter:disabled {
+  opacity: .65;
+  cursor: wait
+}
+
+.error {
+  margin: 18px 0 0;
+  color: #f4a4af;
+  font-size: 13px
 }
 
 .register {
