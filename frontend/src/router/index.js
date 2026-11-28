@@ -8,6 +8,7 @@ import RelatoriosView from '../views/RelatoriosView.vue'
 import GraficosView from '../views/GraficosView.vue'
 import AppLayout from '../components/AppLayout.vue'
 import RegisterView from '../views/RegisterView.vue'
+import { useAuthStore } from '../stores/auth'
 
 const routes = [
 
@@ -20,13 +21,15 @@ const routes = [
   {
     path: '/login',
     name: 'login',
-    component: LoginView
+    component: LoginView,
+    meta: { guestOnly: true }
   },
 
   {
     path: '/cadastro',
     name: 'cadastro',
-    component: RegisterView
+    component: RegisterView,
+    meta: { guestOnly: true }
   },
 
   {
@@ -75,11 +78,11 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const token = localStorage.getItem('token')
-  if (to.matched.some((route) => route.meta.requiresAuth) && !token) {
+  const auth = useAuthStore()
+  if (to.matched.some((route) => route.meta.requiresAuth) && !auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
-  if ((to.name === 'login' || to.name === 'cadastro') && token) {
+  if (to.matched.some((route) => route.meta.guestOnly) && auth.isAuthenticated) {
     return { name: 'dashboard' }
   }
 })

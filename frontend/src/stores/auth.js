@@ -9,6 +9,7 @@ export const useAuthStore = defineStore('auth', {
   }),
 
   getters: {
+    isAuthenticated: (state) => Boolean(state.token),
     estaLogado: (state) => Boolean(state.token),
     nomeExibicao: (state) => state.usuario?.nome || 'Usuário'
   },

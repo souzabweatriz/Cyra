@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../stores/authStore'
+import { useAuthStore } from '../stores/auth'
 
 defineProps({ collapsed: { type: Boolean, default: false }, mobileOpen: { type: Boolean, default: false } })
 const emit = defineEmits(['toggle', 'close'])
