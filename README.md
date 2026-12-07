@@ -1,5 +1,7 @@
 # Cyra — Inteligência de Dados
 
+Para publicar o front na Vercel e as APIs Java e Python na Azure, siga [DEPLOY.md](DEPLOY.md).
+
 Plataforma de importação, validação e análise de clientes, com a identidade visual do Cyra e os recursos funcionais do projeto de referência.
 
 ## Funcionalidades

@@ -13,10 +13,16 @@ OUTPUT = ROOT / '.qa/azure'
 PYTHON_FILES = ('api.py', 'analise.py', 'limpeza.py', 'insights.py', 'requirements.txt')
 
 
-def preparar(python_url=None, frontend_origin=None):
-    jar = ROOT / 'backend/target/backend-0.0.1-SNAPSHOT.jar'
+def preparar(python_url=None, frontend_origin=None, jar_path=None):
+    jar = Path(jar_path).resolve() if jar_path else ROOT / 'backend/target/backend-0.0.1-SNAPSHOT.jar'
     if not jar.is_file():
         raise RuntimeError('Gere o JAR com backend/mvnw.cmd package antes de preparar a publicação.')
+    with ZipFile(jar) as package:
+        contents = set(package.namelist())
+    if 'BOOT-INF/classes/application.properties' not in contents:
+        raise RuntimeError('O JAR informado não é um pacote executável do Spring Boot.')
+    if 'BOOT-INF/classes/application-local.properties' in contents:
+        raise RuntimeError('O JAR contém application-local.properties com configuração privada. Gere um build limpo.')
     if bool(python_url) != bool(frontend_origin):
         raise ValueError('Informe --python-url e --frontend-origin juntos.')
     settings = None
@@ -50,7 +56,9 @@ def preparar(python_url=None, frontend_origin=None):
     if settings:
         for service, values in settings.items():
             (OUTPUT / f'{service}-settings.json').write_text(
-                json.dumps(values, indent=2, ensure_ascii=False), encoding='utf-8'
+                json.dumps([{'name': key, 'value': value, 'slotSetting': False}
+                            for key, value in values.items()], indent=2, ensure_ascii=False),
+                encoding='utf-8'
             )
         print('Variáveis geradas em .qa/azure/*-settings.json. Contêm segredos e estão ignoradas pelo Git.')
     print('Pacotes prontos em .qa/azure/cyra-java.jar e .qa/azure/cyra-python.zip.')
@@ -60,5 +68,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--python-url')
     parser.add_argument('--frontend-origin')
+    parser.add_argument('--jar-path', help='JAR do Java gerado em uma pasta de build limpa')
     args = parser.parse_args()
-    preparar(args.python_url, args.frontend_origin)
+    preparar(args.python_url, args.frontend_origin, args.jar_path)
