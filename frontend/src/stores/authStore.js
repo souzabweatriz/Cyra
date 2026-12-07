@@ -23,14 +23,20 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async login(email, senha) {
-      const { data } = await api.post('/auth/login', { email: email.trim(), senha })
-      useUploadStore().$reset()
-      this.token = data.token
-      this.usuario = { nome: data.nome, perfil: data.perfil, email: email.trim() }
-      this.perfilVerificadoEm = 0
-      localStorage.setItem('token', data.token)
-      localStorage.setItem('cyra_usuario', JSON.stringify(this.usuario))
-      return this.usuario
+      this.carregando = true
+      try {
+        const emailNormalizado = email.trim().toLowerCase()
+        const { data } = await api.post('/auth/login', { email: emailNormalizado, senha })
+        useUploadStore().$reset()
+        this.token = data.token
+        this.usuario = { nome: data.nome, perfil: data.perfil, email: emailNormalizado }
+        this.perfilVerificadoEm = 0
+        localStorage.setItem('token', data.token)
+        localStorage.setItem('cyra_usuario', JSON.stringify(this.usuario))
+        return this.usuario
+      } finally {
+        this.carregando = false
+      }
     },
 
     async register(nome, email, senha, dataNascimento, cpf, telefone) {
