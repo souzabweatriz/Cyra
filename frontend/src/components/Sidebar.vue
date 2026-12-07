@@ -1,78 +1,28 @@
 <script setup>
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
-
-defineProps({ collapsed: { type: Boolean, default: false }, mobileOpen: { type: Boolean, default: false } })
+const props = defineProps({ collapsed: Boolean, mobileOpen: Boolean, mobile: Boolean })
 const emit = defineEmits(['toggle', 'close'])
-const router = useRouter()
-const auth = useAuthStore()
-
-const links = [
-  ['dashboard', '/dashboard', 'Visão geral', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
-  ['upload', '/upload', 'Importar base', 'M12 16V4m-4 4 4-4 4 4M5 15v4h14v-4'],
-  ['relatorios', '/relatorios', 'Relatórios', 'M7 3h10l4 4v14H7zM17 3v5h5M10 13h7M10 17h5'],
-  ['graficos', '/graficos', 'Indicadores', 'M4 20V10m6 10V4m6 16v-7m6 7V7M2 20h20']
-]
-
-function sair() {
-  auth.logout()
-  emit('close')
-  router.push('/')
-}
+const auth = useAuthStore(), router = useRouter()
+const links = computed(() => [
+  ['/dashboard','Visão geral','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+  ...(!auth.ehAdmin ? [['/upload','Importar base','M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6']] : []),
+  ['/carteiras','Carteiras e clientes','M3 7h7l2 2h9v12H3zM3 7V3h7l2 2h9v4'],
+  ['/graficos','Indicadores','M4 20V10m7 10V4m7 16v-7M2 21h20'],
+  ...(!auth.ehAdmin ? [['/relatorios','Relatórios','M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h6']] : []),
+  ...(auth.ehAdmin ? [['/consultores','Consultores','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6m-3-3h6']] : []),
+])
+const iniciais = computed(() => auth.nomeExibicao.split(' ').filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase())
+function sair() { auth.logout(); emit('close'); router.push('/login') }
 </script>
-
 <template>
-  <aside :class="[
-    'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#202b40] bg-[#0c121e]/95 backdrop-blur-xl transition-all duration-300',
-    collapsed ? 'w-[76px]' : 'w-64',
-    mobileOpen ? 'mobile-open' : ''
-  ]">
-    <div class="flex h-20 items-center border-b border-[#202b40] px-4">
-      <router-link to="/dashboard" class="flex min-w-0 items-center gap-3">
-        <img src="/cyra-logo.jpg" alt="Logo Cyra" class="h-10 w-10 shrink-0 rounded object-cover" />
-        <div v-if="!collapsed" class="min-w-0">
-          <p class="truncate text-sm font-bold tracking-[.08em] text-[#eef2f8]">Cyra</p>
-          <p class="mt-0.5 text-[9px] font-bold uppercase tracking-[.16em] text-[#71809a]">Inteligência de dados</p>
-        </div>
-      </router-link>
-    </div>
-
-    <nav class="flex-1 px-3 py-6">
-      <p v-if="!collapsed" class="mb-3 px-3 text-[9px] font-bold uppercase tracking-[.18em] text-[#71809a]">Navegação</p>
-      <router-link
-        v-for="([nome, destino, rotulo, caminho]) in links"
-        :key="nome"
-        :to="destino"
-        @click="emit('close')"
-        active-class=""
-        exact-active-class="!border-[#536fce] !bg-[#536fce]/[.14] !text-[#e4ebff]"
-        class="group mb-1 flex items-center gap-3 border-l-2 border-transparent px-3 py-3 text-sm text-[#98a4b8] transition hover:bg-[#ffffff]/[0.045] hover:text-[#eef2f8]"
-      >
-        <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path :d="caminho" /></svg>
-        <span v-if="!collapsed" class="whitespace-nowrap">{{ rotulo }}</span>
-      </router-link>
-    </nav>
-
-    <div class="border-t border-[#202b40] p-3">
-      <div v-if="!collapsed" class="mb-2 border border-[#26334b] bg-[#111a29] p-3">
-        <p class="text-xs font-semibold text-[#d8e1f0]">{{ auth.nomeExibicao }}</p>
-      </div>
-      <button v-if="!mobileOpen" @click="emit('toggle')" class="flex w-full items-center gap-3 px-3 py-3 text-xs font-bold uppercase tracking-[.1em] text-[#8290a8] transition hover:bg-[#ffffff]/[0.045] hover:text-[#cbd8f4]">
-        <svg :class="['h-4 w-4 transition-transform', collapsed ? 'rotate-180' : '']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6" /></svg>
-        <span v-if="!collapsed">Recolher</span>
-      </button>
-      <button @click="sair" class="mt-1 flex w-full items-center gap-3 px-3 py-3 text-xs font-bold uppercase tracking-[.1em] text-[#9da6b6] transition hover:bg-[#ffffff]/[0.045] hover:text-white">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5M15 12H3M21 4v16H9" /></svg>
-        <span v-if="!collapsed">Sair</span>
-      </button>
-    </div>
+  <aside class="cyra-sidebar" :class="{collapsed, 'mobile-open':mobileOpen}" :inert="mobile && !mobileOpen" aria-label="Menu lateral">
+    <div class="sidebar-brand"><router-link to="/dashboard" aria-label="Cyra — Visão geral" @click="emit('close')"><img src="/cyra-mark.svg" alt=""><div v-if="!collapsed"><strong>Cyra</strong><small>INTELIGÊNCIA DE DADOS</small></div></router-link><button v-if="mobile" class="close-menu" aria-label="Fechar menu" @click="emit('close')">×</button></div>
+    <nav aria-label="Navegação principal"><span v-if="!collapsed" class="nav-label">SEU WORKSPACE</span><router-link v-for="[url,nome,path] in links" :key="url" :to="url" :title="collapsed ? nome : undefined" :aria-label="nome" @click="emit('close')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path :d="path" /></svg><span v-if="!collapsed">{{ nome }}</span><i v-if="!collapsed && url==='/consultores'" class="admin-dot"></i></router-link></nav>
+    <div class="sidebar-bottom"><router-link class="sidebar-profile" to="/perfil" aria-label="Meu perfil" @click="emit('close')"><span class="profile-avatar"><img v-if="auth.usuario?.fotoPerfil" :src="auth.usuario.fotoPerfil" alt=""><template v-else>{{ iniciais }}</template></span><div v-if="!collapsed"><strong>{{ auth.nomeExibicao }}</strong><small>{{ auth.ehAdmin ? 'Administrador' : 'Consultor' }}</small></div><span v-if="!collapsed" class="profile-arrow">↗</span></router-link><div class="sidebar-controls"><button v-if="!mobile" :aria-label="collapsed ? 'Expandir sidebar' : 'Recolher sidebar'" :title="collapsed ? 'Expandir sidebar' : 'Recolher sidebar'" :aria-expanded="!collapsed" @click="emit('toggle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path :d="collapsed ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'" /></svg><span v-if="!collapsed">Recolher</span></button><button aria-label="Sair" title="Sair" @click="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M16 17l5-5-5-5M21 12H9" /></svg><span v-if="!collapsed">Sair</span></button></div></div>
   </aside>
 </template>
-
 <style scoped>
-@media (max-width: 760px) {
-  aside { display: flex; width: min(270px, 84vw) !important; transform: translateX(-105%); transition: transform .28s ease; }
-  aside.mobile-open { transform: translateX(0); box-shadow: 20px 0 40px rgba(0,0,0,.35); }
-}
+.cyra-sidebar{position:fixed;inset:12px auto 12px 12px;z-index:60;width:248px;display:flex;flex-direction:column;border:1px solid #ffffff16;border-radius:24px;background:linear-gradient(160deg,#182237bf,#0d1324e8);backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%);box-shadow:0 22px 70px #03061655,inset 0 1px #ffffff0b;transition:width .25s ease,transform .25s ease;overflow:hidden;color:#c5cfe2}.cyra-sidebar.collapsed{width:68px}.sidebar-brand{display:flex;align-items:center;padding:27px 20px 22px}.sidebar-brand>a{display:flex;align-items:center;gap:11px;min-width:0;color:#f3f5ff;text-decoration:none}.sidebar-brand img{width:37px;height:37px;object-fit:cover;border-radius:11px}.sidebar-brand strong{font-size:23px;letter-spacing:-.04em}.sidebar-brand strong span{font-size:10px;vertical-align:top;margin-left:3px;color:#8892b1}.sidebar-brand small{display:block;font-size:8px;letter-spacing:.13em;color:#8d9bb9;margin-top:3px;white-space:nowrap}.workspace-label{display:flex;align-items:center;gap:9px;margin:0 17px 24px;padding:11px 12px;border:1px solid #ffffff0d;border-radius:10px;background:#ffffff04;font-size:11px;color:#a2acc5}.workspace-label i{width:6px;height:6px;background:#75d4c1;border-radius:50%;box-shadow:0 0 10px #75d4c166}nav{flex:1;overflow-y:auto;padding:0 13px}.nav-label{display:block;margin:0 11px 13px;font-size:9px;letter-spacing:.14em;color:#6f7f9f}nav>a{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:12px;margin-bottom:6px;border:1px solid transparent;border-radius:12px;font-size:13px;color:#95a3bf;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}nav>a:hover{background:#ffffff07;color:#e3eaff}nav>a.router-link-exact-active{color:#e1deff;border-color:#a193ff33;background:linear-gradient(100deg,#9483ff24,#7986f410);box-shadow:inset 3px 0 #a192ff}svg{width:19px;height:19px;flex-shrink:0}.admin-dot{width:5px;height:5px;background:#b2a4ff;border-radius:50%;margin-left:auto}.sidebar-bottom{padding:13px;border-top:1px solid #ffffff0b}.sidebar-profile{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff10;background:#ffffff04;border-radius:14px;text-decoration:none;color:#e1e7f7;min-width:0}.profile-avatar{display:grid;place-items:center;flex:0 0 34px;height:34px;background:linear-gradient(135deg,#a196ff44,#59bbc52b);border:1px solid #b9b1ff33;border-radius:11px;color:#d5d2ff;font-size:11px;font-weight:700}.sidebar-profile>div{min-width:0}.sidebar-profile strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-profile small{display:block;font-size:10px;color:#8795b2;margin-top:3px}.profile-arrow{margin-left:auto;color:#7789ad}.sidebar-controls{display:flex;justify-content:space-between;gap:4px;margin-top:10px}.sidebar-controls button{display:flex;align-items:center;gap:7px;border:0;border-radius:9px;background:none;color:#8292b1;padding:10px;font-size:11px;cursor:pointer}.sidebar-controls button:hover{background:#ffffff07;color:#e0e6f7}.collapsed .sidebar-brand{padding:27px 15px 25px}.collapsed nav{padding:0 8px}.collapsed nav>a{padding:12px 15px}.collapsed .sidebar-bottom{padding:8px}.collapsed .sidebar-profile{padding:8px}.collapsed .sidebar-profile .profile-avatar{flex-basis:34px}.collapsed .sidebar-controls{flex-direction:column;align-items:center}.close-menu{margin-left:auto;border:0;background:#ffffff08;color:#cbd5ed;font-size:25px;border-radius:9px;width:32px;height:32px}@media(max-width:900px){.cyra-sidebar{width:270px;inset:10px auto 10px 10px;transform:translateX(calc(-100% - 22px))}.cyra-sidebar.mobile-open{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.cyra-sidebar{transition:none}}
 </style>
-

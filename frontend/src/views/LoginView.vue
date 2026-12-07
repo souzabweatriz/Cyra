@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
+import { useToastStore } from '../stores/toastStore'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -17,12 +18,15 @@ async function entrar() {
   carregando.value = true
   try {
     await auth.login(email.value, senha.value)
-    router.push(route.query.redirect || '/dashboard')
+    const destino = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
+      ? route.query.redirect
+      : '/dashboard'
+    await router.push(destino)
+    useToastStore().success('Bem-vindo ao Cyra!')
   } catch (error) {
-    const dados = error.response?.data
-    erro.value = dados?.campos
-      ? Object.values(dados.campos).join(' ')
-      : (dados?.mensagem || 'Não foi possível entrar. Tente novamente.')
+    erro.value = error.response?.status === 401
+      ? 'E-mail ou senha inválidos.'
+      : error.response?.data?.mensagem || 'Não foi possível entrar. Verifique a conexão com o servidor e tente novamente.'
   } finally {
     carregando.value = false
   }
@@ -32,7 +36,7 @@ async function entrar() {
 <template>
   <main class="login">
     <section class="art">
-      <router-link class="brand" to="/"><img src="/cyra-logo.jpg" alt="Logo Cyra">Cyra</router-link>
+      <router-link class="brand" to="/"><img src="/cyra-mark.svg" alt="Logo Cyra">Cyra</router-link>
       <div class="message">
         <h1>Seus dados têm mais a dizer.</h1>
         <p>Transforme informações de clientes em decisões estratégicas.</p>
@@ -42,12 +46,12 @@ async function entrar() {
       <form @submit.prevent="entrar">
         <router-link to="/" class="back">← Voltar para a página inicial</router-link>
         <h1>Entrar na plataforma</h1>
-        <p>Entre com suas credenciais para acessar a plataforma.</p>
+        <p>Entre com o e-mail e a senha da sua conta.</p>
         <label>E-MAIL CORPORATIVO<input v-model="email" type="email" autocomplete="username" required></label>
-        <label>SENHA<span><input v-model="senha" :type="mostrarSenha ? 'text' : 'password'"
-              autocomplete="current-password" required><button type="button"
+        <label>SENHA<span><input v-model="senha" aria-label="SENHA" :type="mostrarSenha ? 'text' : 'password'"
+              autocomplete="current-password" required><button type="button" :aria-label="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
               @click="mostrarSenha = !mostrarSenha">◉</button></span></label>
-        <p v-if="erro" class="error" role="alert">{{ erro }}</p>
+        <p v-if="erro" class="login-error" role="alert">{{ erro }}</p>
         <button class="enter" :disabled="carregando">{{ carregando ? 'Entrando...' : 'Entrar' }}</button>
         <p class="register">Não tem conta? <router-link to="/cadastro">Cadastre-se</router-link></p>
       </form>
@@ -208,17 +212,8 @@ async function entrar() {
   background: #4c67b5;
   transform: translateY(-2px)
 }
-
-.enter:disabled {
-  opacity: .65;
-  cursor: wait
-}
-
-.error {
-  margin: 18px 0 0;
-  color: #f4a4af;
-  font-size: 13px
-}
+.enter:disabled { opacity: .65; cursor: wait; transform: none }
+.form>form>.login-error { color: #f4a4af; font-size: 13px }
 
 .register {
   margin: 18px 0 0;

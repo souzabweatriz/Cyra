@@ -1,0 +1,4 @@
+codigo_cliente;nome_cliente;email;consultor;segmento;nivel_cliente;faturamento_anual;servicos_contratados;data_contratacao;cidade;uf
+C001;Empresa Aurora;contato@aurora.example;Maria da Silva;Tecnologia;A;120000;Cloud;2026-01-15;Recife;PE
+C002;Comercial Horizonte;contato@horizonte.example;Pedro Souza;Comércio;B;85000;Backup;2026-02-10;São Paulo;SP
+C003;Clínica Exemplo;contato@clinica.example;Maria da Silva;Saúde;C;45000;Firewall;2026-03-05;Salvador;BA

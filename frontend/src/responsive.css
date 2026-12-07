@@ -1,0 +1,179 @@
+/* Layout boundaries: tables scroll inside their cards, never the page. */
+#app { min-width: 0; }
+#app :is(.shell, .app-content, #conteudo, .register-page, .login) { min-width: 0; }
+#app :is(.shell, .grid, .content, .indicator-grid, .profile-layout, .portfolio-metrics, .team-metrics, .ui-form-grid) > * { min-width: 0; }
+#app :is(.page, .ui-modal, .toast-message) :is(h1, h2, h3, p) { overflow-wrap: anywhere; }
+#app :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+#app :is(.table-scroll, .page .scroll, .timeline-scroll) { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+#app .page :is(.row strong, .portfolio-metrics strong, .legend b) { overflow-wrap: anywhere; }
+#app .page .legend > div { flex-wrap: wrap; }
+#app .page .legend i { flex-shrink: 0; }
+#app .page .legend small { white-space: nowrap; }
+#app .toast-message > div { min-width: 0; overflow-wrap: anywhere; }
+#app .toast-message button { flex-shrink: 0; }
+#app .cyra-sidebar nav { min-height: 0; overscroll-behavior: contain; }
+#app .cyra-sidebar :is(.sidebar-brand, .workspace-label, .sidebar-bottom) { flex-shrink: 0; }
+#app .cyra-sidebar { max-width: calc(100vw - 20px); }
+#app .ui-modal-actions { flex-wrap: wrap; }
+#app .profile-summary { display: block; }
+#app .home :is(.hero, .problem, .platform, .compare, .lower, .app, .mac-area, .window) { min-width: 0; }
+#app .home .nav { padding-inline: clamp(16px, 3vw, 38px); }
+#app .home :is(.actions, .nav-actions, .window-title) { flex-wrap: wrap; }
+#app .home :is(.hero h1, .intro h2) { overflow-wrap: anywhere; }
+
+/* Account for the space used by the desktop sidebar. */
+@media (min-width: 901px) and (max-width: 1280px) {
+  #app .app-shell :is(.grid, .content) { grid-template-columns: minmax(0, 1fr); }
+  #app .app-shell .indicator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #app .app-shell .indicator-grid > * { grid-column: auto; }
+  #app .app-shell .indicator-grid > .wide { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  #app .login .art { min-height: 0; padding: 26px 24px; }
+  #app .login .message { position: relative; bottom: auto; max-width: 100%; margin-top: 28px; }
+  #app .login .message h1 { margin: 0 0 16px; font-size: clamp(28px, 6vw, 36px); }
+  #app .login .message p { margin-bottom: 0; }
+  #app .register-page { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  #app .app-shell main.page { padding-inline: 16px; min-height: calc(100dvh - 130px); }
+  #app .app-shell :is(.grid, .content, .indicator-grid, .profile-layout) { grid-template-columns: minmax(0, 1fr); }
+  #app .app-shell .indicator-grid > * { grid-column: auto; }
+  #app :is(.ui-btn, .history button, .filters button, .mobile-menu, .close-menu, .sidebar-controls button) { min-height: 44px; }
+  #app :is(.mobile-menu, .close-menu) { min-width: 44px; }
+  #app :is(.ui-input, .filters input, .filters select, .history select, .register-form input, .login input) { font-size: 16px; min-height: 46px; }
+  #app .ui-toolbar .ui-field { flex: 1 1 140px; }
+  #app .ui-toolbar .ui-field:first-child { flex-basis: 100%; }
+  #app .app-shell .history label { display: block; width: 100%; }
+  #app .app-shell .history button { width: 100%; margin-top: 12px; }
+  #app .page :is(.header-actions, .selected, .title) { max-width: 100%; min-width: 0; }
+  #app .page .selected :is(b, p, span) { overflow-wrap: anywhere; }
+  #app .page .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #app .page .row > :is(i, .track) { grid-column: 1 / -1; grid-row: 2; }
+  #app .page .row strong { text-align: right; }
+  #app .ui-pagination { align-items: stretch; }
+  #app .ui-pagination > div { flex-wrap: wrap; }
+  #app .approval-banner button { margin-left: 0; width: 100%; white-space: normal; }
+  #app .portfolio-owner-actions { width: 100%; }
+  #app .profile-actions { display: flex; flex-wrap: wrap; }
+  #app .profile-actions .ui-btn { flex: 1 1 160px; font-size: 12px; }
+  #app .ui-modal-backdrop { padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  #app .ui-modal { max-height: calc(100dvh - 24px); padding: 20px; }
+  #app .ui-modal-actions > button { flex: 1 1 130px; }
+  #app .toast-host { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100% - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+  #app .toast-message { padding: 14px; gap: 10px; }
+  #app .toast-message button { min-width: 32px; min-height: 32px; }
+  #app .home .hero h1 { font-size: clamp(36px, 10vw, 46px); }
+  #app .home :is(.hero, .problem, .platform) { padding: 40px 20px; }
+  #app .home .window > main { padding: 16px; }
+  #app .home .footer { flex-wrap: wrap; gap: 16px; }
+  #app .register-form input { padding-right: 14px; }
+  #app .register-form .password-input input { padding-right: 48px; }
+  #app .password-input button { min-width: 44px; min-height: 44px; top: 1px; right: 2px; }
+}
+@media (max-width: 380px) {
+  #app .app-shell .filters { grid-template-columns: minmax(0, 1fr); }
+  #app .app-shell :is(.portfolio-metrics, .team-metrics) { grid-template-columns: minmax(0, 1fr); }
+  #app .app-shell .team-metrics span { min-height: 0; }
+  #app .app-shell :is(.portfolio-metrics small, .team-metrics small) { display: block; }
+  #app .register-page .password-grid { grid-template-columns: minmax(0, 1fr); }
+  #app .login .form { padding: 24px 16px; }
+  #app .login .form form { padding: 22px 18px; }
+  #app .app-shell :is(.panel, .chart, .analysis, .ui-panel) { padding-inline: 16px; }
+}
+@media (max-height: 620px) {
+  #app .cyra-sidebar .sidebar-brand { padding-block: 12px; }
+  #app .cyra-sidebar .workspace-label { margin-bottom: 12px; }
+  #app .cyra-sidebar .sidebar-bottom { padding-block: 8px; }
+  #app .cyra-sidebar .sidebar-profile { padding-block: 6px; }
+  #app .cyra-sidebar .sidebar-controls { margin-top: 4px; }
+}
+
+/* Report sections follow reading order and use only their content height. */
+#app .app-shell .report-stack { display: flex; flex-direction: column; align-items: stretch; }
+#app .app-shell .report-stack > .panel { flex: none; }
+#app .app-shell .report-stack > .panel:first-child .error-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 24px; }
+#app .app-shell .report-stack > .panel:first-child h2 { margin-bottom: 15px; }
+#app .app-shell .upload-heading { display: block; }
+#app .app-shell .upload-heading > div { max-width: 780px; }
+#app .app-shell .upload-heading h1 { margin: 8px 0; }
+#app .app-shell .upload-heading span { display: block; line-height: 1.6; }
+#app .app-shell .indicator-grid { align-items: start; }
+#app .app-shell .indicator-grid > .chart { height: auto; align-self: start; }
+#app .app-shell .indicator-grid > .donut-panel { grid-column: span 1; }
+@media (min-width: 1201px) { #app .app-shell .indicator-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } #app .app-shell .indicator-grid > .wide { grid-column: 1 / -1; } }
+@media (max-width: 820px) { #app .app-shell .indicator-grid { grid-template-columns: 1fr; } #app .app-shell .indicator-grid > * { grid-column: 1 !important; } }
+#app .donut-layout { flex-wrap: wrap; }
+#app .donut-layout > ul { flex: 1 1 190px; }
+#app .donut-layout li span { min-width: 0; flex: 1; }
+#app .donut-layout li strong, #app .donut-layout li small { flex-shrink: 0; }
+#app .photo-picker { display:block;text-align:center;margin:-10px auto 20px;color:#bcb0ed;font-size:12px;cursor:pointer; }
+#app .photo-picker input { position:absolute;width:1px;height:1px;opacity:0; }
+#app .big-avatar img { width:100%;height:100%;object-fit:cover;border-radius:inherit; }
+#app .app-shell .ui-panel .photo-picker:focus-within { outline:2px solid #bcb0ed;outline-offset:4px; }
+.route-spinner { position:fixed;z-index:300;top:50%;left:50%;width:42px;height:42px;margin:-21px;border:4px solid #8f7dd744;border-top-color:#a990ff;border-radius:50%;animation:cyra-spin .75s linear infinite;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s; }
+.route-loading .route-spinner { opacity:1;visibility:visible; }
+@keyframes cyra-spin { to { transform:rotate(360deg) } }
+#app :is(.avatar,.profile-avatar) img { width:100%;height:100%;object-fit:cover;border-radius:inherit; }
+#app .ui-empty[role="status"]::before { content:"";display:block;width:30px;height:30px;margin:0 auto 12px;border:3px solid #8f7dd744;border-top-color:#a990ff;border-radius:50%;animation:cyra-spin .75s linear infinite; }
+#app .profile-summary .big-avatar { display:flex;align-items:center;justify-content:center;width:112px;height:112px;min-width:112px;min-height:112px;aspect-ratio:1;margin:0 auto 14px;overflow:hidden;border-radius:24px; }
+#app .profile-summary .big-avatar img { display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:inherit; }
+#app .profile-summary .photo-picker { display:inline-flex;align-items:center;justify-content:center;position:relative;width:auto;min-height:36px;margin:0 auto 16px;padding:8px 14px;border:1px solid #bcb0ed55;border-radius:9px;background:#a494e813;color:#c9bdf8;line-height:1.3; }
+#app .profile-summary .photo-picker input { position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer; }
+#app .app-shell .indicator-grid .chart-takeaway { grid-column:auto;align-self:stretch;min-height:100%; }
+@media(max-width:820px){#app .app-shell .indicator-grid .chart-takeaway{min-height:0}}
+
+/* Auth logos retain the full transparent mark at every size. */
+#app .login .brand img,#app .register-page .register-brand img{display:block;width:48px;height:44px;flex:0 0 48px;object-fit:contain;border-radius:0;background:transparent}
+#app .login input:-webkit-autofill,#app .login input:-webkit-autofill:focus{box-shadow:0 0 0 1000px #191f2e inset!important;-webkit-text-fill-color:#eef1fa!important;caret-color:#eef1fa}
+#app .cyra-sidebar .profile-avatar{display:flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;overflow:hidden;border-radius:11px}
+#app .cyra-sidebar .profile-avatar img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:10px}
+#app .app-shell .appbar .account .avatar{display:flex;align-items:center;justify-content:center;flex:0 0 38px;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:38px;aspect-ratio:1;overflow:hidden;border-radius:11px}
+#app .app-shell .appbar .account .avatar img,#app .cyra-sidebar .profile-avatar img,#app .profile-summary .big-avatar img{display:block;flex:none;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:cover;object-position:center;border-radius:inherit}
+#app .cyra-sidebar .sidebar-controls button svg{display:block;flex:0 0 19px;width:19px;height:19px;overflow:visible}
+@media(min-width:761px){
+  #app .register-page{min-height:100dvh}
+  #app .register-story{padding:clamp(18px,3vh,36px) clamp(24px,3vw,48px)}
+  #app .register-story .story-content{padding:10px 0;max-width:510px}
+  #app .register-story .story-content h1{font-size:clamp(32px,3vw,48px);margin:12px 0}
+  #app .register-story .story-content>p{font-size:12px;line-height:1.5}
+  #app .register-story .story-preview{margin:18px 0 14px;padding:16px}
+  #app .register-story .preview-bars{height:88px}
+  #app .register-form-side{padding:clamp(16px,2vh,28px) clamp(24px,3vw,48px)}
+  #app .register-form{max-width:600px;padding:12px 0}
+  #app .register-form h2{font-size:30px;margin:8px 0 4px}
+  #app .register-form>p{margin:4px 0;font-size:11px}
+  #app .register-form form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:16px}
+  #app .register-form form>.password-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+  #app .register-form form>:is(.password-rules,.approval-note,.inline-error,.register-submit){grid-column:1/-1}
+  #app .register-form input{margin-top:5px;padding:10px 12px;min-height:42px;font-size:13px}
+  #app .register-form .password-input button{top:4px}
+  #app .register-form .password-rules{margin-top:0}
+  #app .register-form .approval-note{padding:8px 11px}
+  #app .register-form .register-submit{min-height:42px;padding:9px 15px}
+  #app .register-form .register-login{margin:10px 0 0!important}
+}
+@media(min-width:761px) and (max-height:760px){#app .register-story .story-preview,#app .register-story .story-features,#app .register-story .story-bottom{display:none}}
+#app .register-form .mobile-next,#app .register-form .mobile-back{display:none}
+@media(max-width:760px){
+  #app .register-page{min-height:100dvh;grid-template-rows:auto 1fr}
+  #app .register-story{padding:14px 18px}
+  #app .register-story .story-content,#app .register-story .story-bottom{display:none}
+  #app .register-form-side{padding:14px 18px;min-height:0}
+  #app .register-form{padding:12px 0;max-width:500px}
+  #app .register-form h2{font-size:27px;margin:8px 0 4px}
+  #app .register-form>p{margin:5px 0;font-size:11px}
+  #app .register-form form{gap:12px;margin-top:16px}
+  #app .register-form input{margin-top:5px;min-height:44px;padding:9px 11px;font-size:15px}
+  #app .register-form .password-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #app .register-form .details-step label:last-child{grid-column:1/-1}
+  #app .register-form form:not(.step-two) :is(.security-step,.password-rules,.approval-note,.register-submit,.mobile-back){display:none}
+  #app .register-form form.step-two :is(.details-step,.mobile-next){display:none}
+  #app .register-form form:not(.step-two) .mobile-next,#app .register-form form.step-two .mobile-back{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;padding:10px;border:1px solid #a999ee55;border-radius:10px;background:#7869bd;color:white;font-size:13px}
+  #app .register-form form.step-two .mobile-back{background:transparent;color:#b8afe6}
+  #app .register-form .password-rules{margin-top:0}
+  #app .register-form .approval-note{padding:10px}
+  #app .register-form .register-submit{min-height:44px;padding:10px 15px}
+  #app .register-form .register-login{margin:12px 0 0!important}
+  #app .register-foot{margin-top:8px}
+}

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import * as XLSX from 'xlsx'
+
 import api from '../services/api'
+
 
 const CAMPOS_OBRIGATORIOS = [
   'codigo_cliente',
@@ -8,7 +9,9 @@ const CAMPOS_OBRIGATORIOS = [
   'consultor',
   'segmento',
   'nivel_cliente',
-  'faturamento_anual'
+  'faturamento_anual',
+  'servicos_contratados',
+  'data_contratacao'
 ]
 
 const ALIASES_DE_COLUNA = {
@@ -18,7 +21,11 @@ const ALIASES_DE_COLUNA = {
   consultor: ['consultor', 'nome consultor'],
   segmento: ['segmento'],
   nivel_cliente: ['nivel_cliente', 'nivel cliente', 'nivel'],
-  faturamento_anual: ['faturamento_anual', 'faturamento anual', 'faturamento']
+  faturamento_anual: ['faturamento_anual', 'faturamento anual', 'faturamento'],
+  servicos_contratados: ['servicos_contratados', 'servicos contratados'],
+  data_contratacao: ['data_contratacao', 'data contratacao'],
+  cidade: ['cidade'],
+  uf: ['uf']
 }
 
 const rotulos = {
@@ -29,6 +36,10 @@ const rotulos = {
   segmento: 'Segmento',
   nivel_cliente: 'Nível do cliente',
   faturamento_anual: 'Faturamento anual',
+  servicos_contratados: 'Serviços contratados',
+  data_contratacao: 'Data de contratação',
+  cidade: 'Cidade',
+  uf: 'UF',
   arquivo: 'Arquivo'
 }
 
@@ -63,9 +74,27 @@ function textoPadronizado(valor) {
   return normalizarTexto(valor).replace(/\s+/g, ' ')
 }
 
+function dataISO(valor) {
+  if (valor instanceof Date && !Number.isNaN(valor.getTime())) {
+    return `${valor.getFullYear()}-${String(valor.getMonth() + 1).padStart(2, '0')}-${String(valor.getDate()).padStart(2, '0')}`
+  }
+  const texto = normalizarTexto(valor)
+  const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto) || /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto)
+  if (!partes) return ''
+  const [, a, b, c] = partes
+  const ano = texto.includes('/') ? Number(c) : Number(a)
+  const mes = Number(b)
+  const dia = texto.includes('/') ? Number(a) : Number(c)
+  const data = new Date(ano, mes - 1, dia)
+  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) return ''
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+}
+
 export const useUploadStore = defineStore('upload', {
   state: () => ({
     arquivo: null,
+    dataUpload: null,
+    colunas: [],
     dadosOriginais: [],
     dadosTratados: [],
     erros: [],
@@ -74,12 +103,19 @@ export const useUploadStore = defineStore('upload', {
     importando: false,
     importacaoConcluida: false,
     resultadoImportacao: null,
-    erroImportacao: ''
+    erroImportacao: '',
+    estatisticas: null,
+    clientesAnalisados: [],
+    lote: null,
+    lotes: [],
+    carregandoHistorico: false,
+    erroHistorico: ''
   }),
 
   getters: {
-    totalRegistros: (state) => state.processado ? state.dadosOriginais.length : 1250,
-    totalClientes: (state) => state.processado ? state.dadosOriginais.length : 1250,
+    totalRegistros: (state) => state.dadosOriginais.length,
+    totalClientes: (state) => state.estatisticas?.resumo?.clientes ?? state.dadosOriginais.length,
+    totalColunas: (state) => state.colunas.length,
     totalErros: (state) => state.erros.length,
     linhasComErro: (state) => new Set(
       state.erros
@@ -87,10 +123,10 @@ export const useUploadStore = defineStore('upload', {
         .map((erro) => erro.linha)
     ).size,
     registrosValidos() {
-      return Math.max(0, this.totalRegistros - this.linhasComErro)
+      return this.estatisticas?.resumo?.clientes ?? this.linhasValidas.length
     },
     registrosComErro() {
-      return this.linhasComErro
+      return this.totalRegistros - this.registrosValidos
     },
     errosPorTipo: (state) => {
       const contagem = state.erros.reduce((resultado, erro) => {
@@ -103,6 +139,8 @@ export const useUploadStore = defineStore('upload', {
         .sort((a, b) => b.total - a.total || a.tipo.localeCompare(b.tipo))
     },
     linhasValidas: (state) => {
+      if (state.estatisticas) return state.clientesAnalisados
+      if (state.erros.some(erro => erro.linha === 'Cabeçalho' || erro.linha === 'Arquivo')) return []
       const linhasInvalidas = new Set(
         state.erros
           .filter((erro) => typeof erro.linha === 'number')
@@ -113,23 +151,73 @@ export const useUploadStore = defineStore('upload', {
         !linhasInvalidas.has(state.dadosOriginais[indice]?.numero_linha)
       )
     },
-    clientesNivelA: (state) => state.processado ? state.dadosTratados.filter((cliente) => cliente.nivel_cliente === 'A').length : 475,
-    clientesNivelB: (state) => state.processado ? state.dadosTratados.filter((cliente) => cliente.nivel_cliente === 'B').length : 513,
-    clientesNivelC: (state) => state.processado ? state.dadosTratados.filter((cliente) => cliente.nivel_cliente === 'C').length : 262,
-    faturamentoMedio: (state) => {
-      const valores = state.dadosTratados.map((cliente) => Number(cliente.faturamento) || 0)
-      return valores.length ? valores.reduce((total, valor) => total + valor, 0) / valores.length : (state.processado ? 0 : 450000)
+    clientesNivelA() { return this.estatisticas?.porNivel?.find(item => item.categoria === 'A')?.clientes ?? this.linhasValidas.filter((cliente) => cliente.nivel_cliente === 'A').length },
+    clientesNivelB() { return this.estatisticas?.porNivel?.find(item => item.categoria === 'B')?.clientes ?? this.linhasValidas.filter((cliente) => cliente.nivel_cliente === 'B').length },
+    clientesNivelC() { return this.estatisticas?.porNivel?.find(item => item.categoria === 'C')?.clientes ?? this.linhasValidas.filter((cliente) => cliente.nivel_cliente === 'C').length },
+    faturamentoMedio() {
+      if (this.estatisticas) return this.estatisticas.resumo.media
+      const valores = this.linhasValidas.map((cliente) => Number(cliente.faturamento) || 0)
+      return valores.length ? valores.reduce((total, valor) => total + valor, 0) / valores.length : 0
     },
-    segmentos: (state) => state.processado ? state.dadosTratados.reduce((resultado, cliente) => {
+    segmentos() {
+      if (this.estatisticas) return Object.fromEntries(this.estatisticas.porSegmento.map(item => [item.categoria, item.clientes]))
+      return this.linhasValidas.reduce((resultado, cliente) => {
       const segmento = cliente.segmento || 'Não informado'
       resultado[segmento] = (resultado[segmento] || 0) + 1
       return resultado
-    }, {}) : { Tecnologia: 400, Manufatura: 300, Varejo: 238, Transporte: 188, Serviços: 124 },
+    }, {}) },
     temDados: (state) => state.processado,
     temResultado: (state) => state.processado
   },
 
   actions: {
+    aplicarLote(lote) {
+      this.lote = lote
+      this.arquivo = null
+      this.dataUpload = new Date(lote.criadoEm)
+      this.dadosOriginais = lote.originais || []
+      this.colunas = Object.keys(this.dadosOriginais[0] || {}).filter(chave => chave !== 'numero_linha')
+      this.erros = lote.erros || []
+      const limpos = new Map((lote.linhas || []).map(linha => [linha.codigo_cliente.toUpperCase(), linha]))
+      this.dadosTratados = this.dadosOriginais.map(original => {
+        const limpo = limpos.get(String(original.codigo_cliente).trim().toUpperCase())
+        return limpo ? { ...original, ...limpo, cliente: limpo.nome_cliente, faturamento: limpo.faturamento_anual,
+          servicos_contratados: limpo.servicos_contratados.join(';') } : this.tratarLinha(original)
+      })
+      this.estatisticas = lote.estatisticas
+      this.clientesAnalisados = this.dadosTratados.filter(linha => limpos.has(String(linha.codigo_cliente).trim().toUpperCase()))
+      this.processado = true
+      this.importacaoConcluida = true
+      this.erroImportacao = ''
+      this.resultadoImportacao = { importados: lote.validas, recebidos: lote.recebidas }
+    },
+
+    async carregarLotes() {
+      this.erroHistorico = ''
+      this.carregandoHistorico = true
+      try {
+        const { data } = await api.get('/api/dashboard/lotes')
+        this.lotes = data
+        return true
+      } catch (erro) {
+        this.erroHistorico = erro.response?.data?.mensagem || 'Não foi possível carregar o histórico. Tente novamente.'
+        return false
+      } finally { this.carregandoHistorico = false }
+    },
+
+    async carregarLote(id) {
+      this.erroHistorico = ''
+      this.carregandoHistorico = true
+      try {
+        const { data } = await api.get('/api/dashboard', { params: id ? { loteId: id } : {} })
+        if (data.id) this.aplicarLote(data)
+        return true
+      } catch (erro) {
+        this.erroHistorico = erro.response?.data?.mensagem || 'Não foi possível abrir o lote. Tente novamente.'
+        return false
+      } finally { this.carregandoHistorico = false }
+    },
+
     adicionarErro({ linha = 'Arquivo', campo = 'arquivo', tipo, descricao, valor = '' }) {
       this.erros.push({
         id: `${linha}-${campo}-${tipo}-${this.erros.length}`,
@@ -143,6 +231,8 @@ export const useUploadStore = defineStore('upload', {
 
     selecionarArquivo(file) {
       this.arquivo = file
+      this.dataUpload = null
+      this.colunas = []
       this.dadosOriginais = []
       this.dadosTratados = []
       this.erros = []
@@ -150,6 +240,9 @@ export const useUploadStore = defineStore('upload', {
       this.importacaoConcluida = false
       this.resultadoImportacao = null
       this.erroImportacao = ''
+      this.estatisticas = null
+      this.clientesAnalisados = []
+      this.lote = null
     },
 
     validarArquivo() {
@@ -171,6 +264,11 @@ export const useUploadStore = defineStore('upload', {
           tipo: 'Formato inválido',
           descricao: 'Use um arquivo XLSX, XLS ou CSV.'
         })
+        return false
+      }
+
+      if (this.arquivo.size > 10 * 1024 * 1024) {
+        this.adicionarErro({ tipo: 'Arquivo muito grande', descricao: 'O limite é de 10 MB por arquivo.' })
         return false
       }
 
@@ -218,6 +316,12 @@ export const useUploadStore = defineStore('upload', {
         }
       })
 
+      const limites = { codigo_cliente: 30, nome_cliente: 150, consultor: 120, segmento: 100, cidade: 100, servicos_contratados: 2000 }
+      Object.entries(limites).forEach(([campo, limite]) => {
+        if (normalizarTexto(dados[campo]).length > limite) this.adicionarErro({ linha: numeroLinha, campo,
+          tipo: 'Texto acima do limite', descricao: `Use no máximo ${limite} caracteres.`, valor: dados[campo] })
+      })
+
       const email = normalizarTexto(dados.email)
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         this.adicionarErro({
@@ -252,13 +356,45 @@ export const useUploadStore = defineStore('upload', {
       }
 
       const faturamento = paraNumero(dados.faturamento_anual)
-      if (normalizarTexto(dados.faturamento_anual) && (!Number.isFinite(faturamento) || faturamento < 0)) {
+      if (normalizarTexto(dados.faturamento_anual) && (!Number.isFinite(faturamento) || faturamento <= 0 || faturamento >= 1e16)) {
         this.adicionarErro({
           linha: numeroLinha,
           campo: 'faturamento_anual',
           tipo: 'Fora do padrão',
-          descricao: 'O faturamento deve ser um número maior ou igual a zero.',
+          descricao: 'O faturamento deve ser maior que zero e menor que 10 quadrilhões.',
           valor: dados.faturamento_anual
+        })
+      }
+
+      if (normalizarTexto(dados.data_contratacao) && !dataISO(dados.data_contratacao)) {
+        this.adicionarErro({
+          linha: numeroLinha,
+          campo: 'data_contratacao',
+          tipo: 'Data inválida',
+          descricao: 'Informe uma data válida no formato DD/MM/AAAA.',
+          valor: dados.data_contratacao
+        })
+      }
+
+      const uf = normalizarTexto(dados.uf)
+      if (uf && !/^[A-Za-z]{2}$/.test(uf)) {
+        this.adicionarErro({
+          linha: numeroLinha,
+          campo: 'uf',
+          tipo: 'UF inválida',
+          descricao: 'A UF deve conter duas letras.',
+          valor: uf
+        })
+      }
+
+      const servicos = normalizarTexto(dados.servicos_contratados)
+      if (servicos && !servicos.split(';').some((servico) => servico.trim())) {
+        this.adicionarErro({
+          linha: numeroLinha,
+          campo: 'servicos_contratados',
+          tipo: 'Serviço inválido',
+          descricao: 'Informe pelo menos um serviço contratado.',
+          valor: servicos
         })
       }
 
@@ -312,6 +448,7 @@ export const useUploadStore = defineStore('upload', {
       const segmento = textoPadronizado(dados.segmento)
       const mapaSegmentos = {
         industria: 'Indústria',
+        'ind.': 'Indústria',
         comercio: 'Comércio',
         servicos: 'Serviços',
         educacao: 'Educação',
@@ -329,7 +466,11 @@ export const useUploadStore = defineStore('upload', {
         segmento: mapaSegmentos[normalizarChave(segmento)] || segmento,
         nivel_cliente: textoPadronizado(dados.nivel_cliente).toUpperCase(),
         faturamento_anual: faturamento,
-        faturamento
+        faturamento,
+        servicos_contratados: textoPadronizado(dados.servicos_contratados).split(';').map((servico) => servico.trim()).filter(Boolean).join(';'),
+        data_contratacao: dataISO(dados.data_contratacao),
+        cidade: textoPadronizado(dados.cidade),
+        uf: textoPadronizado(dados.uf).toUpperCase()
       }
     },
 
@@ -338,16 +479,21 @@ export const useUploadStore = defineStore('upload', {
       this.importacaoConcluida = false
       this.resultadoImportacao = null
       this.erroImportacao = ''
+      this.estatisticas = null
+      this.clientesAnalisados = []
+      this.lote = null
       if (!this.validarArquivo()) return
 
       this.carregando = true
       this.dadosOriginais = []
       this.dadosTratados = []
+      this.colunas = []
       this.processado = false
 
       try {
+        const [{ lerPlanilha }, XLSX] = await Promise.all([import('../utils/planilha'), import('xlsx')])
         const buffer = await this.arquivo.arrayBuffer()
-        const workbook = XLSX.read(buffer, { cellDates: true })
+        const workbook = lerPlanilha(buffer, this.arquivo.name)
         const primeiraAba = workbook.SheetNames[0]
 
         if (!primeiraAba) {
@@ -357,13 +503,19 @@ export const useUploadStore = defineStore('upload', {
         }
 
         const linhas = XLSX.utils.sheet_to_json(workbook.Sheets[primeiraAba], { defval: '' })
+        if (linhas.length > 10000) {
+          this.adicionarErro({ tipo: 'Limite de registros', descricao: 'Envie no máximo 10.000 registros por importação.' })
+          this.processado = true
+          return
+        }
         if (!linhas.length) {
           this.adicionarErro({ tipo: 'Planilha vazia', descricao: 'A primeira aba não possui registros.' })
           this.processado = true
           return
         }
 
-        const mapaColunas = this.montarMapaDeColunas(Object.keys(linhas[0]))
+        this.colunas = Object.keys(linhas[0])
+        const mapaColunas = this.montarMapaDeColunas(this.colunas)
         CAMPOS_OBRIGATORIOS.filter((campo) => !mapaColunas[campo]).forEach((campo) => {
           this.adicionarErro({
             linha: 'Cabeçalho',
@@ -374,13 +526,15 @@ export const useUploadStore = defineStore('upload', {
         })
 
         const registros = linhas.map((linha, indice) => {
-          const dados = this.validarLinha(linha, indice + 2, mapaColunas)
-          return { dados, numeroLinha: indice + 2 }
+          const numeroLinha = typeof linha.__rowNum__ === 'number' ? linha.__rowNum__ + 1 : indice + 2
+          const dados = this.validarLinha(linha, numeroLinha, mapaColunas)
+          return { dados, numeroLinha }
         })
 
         this.verificarDuplicidades(registros)
         this.dadosOriginais = registros.map(({ dados, numeroLinha }) => ({ ...dados, numero_linha: numeroLinha }))
         this.dadosTratados = registros.map(({ dados }) => this.tratarLinha(dados))
+        this.dataUpload = new Date()
         this.processado = true
       } catch (erro) {
         console.error(erro)
@@ -395,30 +549,40 @@ export const useUploadStore = defineStore('upload', {
     },
 
     async enviarDadosValidos() {
+      if (this.importacaoConcluida) return true
       this.erroImportacao = ''
       this.importacaoConcluida = false
       this.resultadoImportacao = null
 
-      if (!this.linhasValidas.length) {
-        this.erroImportacao = 'Não há registros válidos para enviar ao servidor.'
+      if (!this.dadosOriginais.length || this.erros.some(erro => erro.linha === 'Arquivo')) {
+        this.erroImportacao = 'Corrija a estrutura do arquivo antes de enviar os registros.'
         return false
       }
 
       const payload = this.linhasValidas.map((linha) => ({
-        codigo: linha.codigo_cliente,
-        nome: linha.nome_cliente,
-        email: linha.email,
+        codigoCliente: linha.codigo_cliente,
+        nomeCliente: linha.nome_cliente,
+        consultor: linha.consultor,
         segmento: linha.segmento,
-        nivel: linha.nivel_cliente,
-        faturamentoAnual: linha.faturamento
+        nivelCliente: linha.nivel_cliente,
+        faturamentoAnual: linha.faturamento,
+        servicosContratados: linha.servicos_contratados,
+        dataContratacao: linha.data_contratacao,
+        cidade: linha.cidade,
+        uf: linha.uf
       }))
 
       this.importando = true
 
       try {
-        const resposta = await api.post('/api/clientes/importar', payload)
-        this.resultadoImportacao = resposta.data
-        this.importacaoConcluida = true
+        const resposta = await api.post('/api/clientes/analisar', {
+          arquivoNome: this.arquivo?.name || this.lote?.arquivoNome || 'Planilha',
+          recebidas: this.totalRegistros, linhas: payload, erros: this.erros, originais: this.dadosOriginais
+        }, { timeout: 150000 })
+        const arquivo = this.arquivo
+        this.aplicarLote(resposta.data)
+        this.arquivo = arquivo
+        await this.carregarLotes()
         return true
       } catch (erro) {
         console.error(erro)
