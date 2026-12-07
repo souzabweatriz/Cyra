@@ -4,3 +4,8 @@ DB_USER=postgres
 DB_PASSWORD=sua_senha_aqui
 JWT_SECRET=gere_uma_chave_com_no_minimo_32_caracteres
 CORS_ORIGIN=http://localhost:5173
+
+# Alternativa recomendada: use o .env.example da raiz para os dois serviços.
+PYTHON_API_URL=http://127.0.0.1:8000
+# Mesma chave no Python; gere um segredo aleatório de pelo menos 32 caracteres.
+ETL_API_KEY=

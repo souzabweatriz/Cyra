@@ -16,6 +16,7 @@ public class TokenService {
 
     public TokenService(@Value("${api.security.token.secret}") String secret,
                         @Value("${api.security.token.expiration-minutes}") long expirationMinutes) {
+        if (secret.length() < 32) throw new IllegalArgumentException("JWT_SECRET deve ter pelo menos 32 caracteres.");
         this.algorithm = Algorithm.HMAC256(secret);
         this.expirationMinutes = expirationMinutes;
     }

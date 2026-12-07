@@ -1,0 +1,12 @@
+node_modules/
+**/target/
+**/dist/
+**/.venv/
+**/__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+application-local.properties
+*.log
+.qa/

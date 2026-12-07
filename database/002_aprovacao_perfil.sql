@@ -1,0 +1,8 @@
+-- Preserva o acesso das contas existentes; novos cadastros da API ficam pendentes.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'APROVADO';
+ALTER TABLE usuarios ALTER COLUMN status SET DEFAULT 'PENDENTE';
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS cargo VARCHAR(100);
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS telefone VARCHAR(30);
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS bio VARCHAR(300);
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS versao BIGINT NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_usuarios_status ON usuarios(status);

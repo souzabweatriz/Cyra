@@ -23,6 +23,11 @@ public class AutenticacaoService {
     public TokenDTO login(LoginDTO dados) {
         Usuario usuario = usuarios.findByEmail(dados.email().trim().toLowerCase()).orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
         if (!passwordEncoder.matches(dados.senha(), usuario.getPassword())) throw new BadCredentialsException("Credenciais inválidas");
+        if (usuario.getStatus() != br.com.cyra.backend.model.StatusCadastro.APROVADO)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                usuario.getStatus() == br.com.cyra.backend.model.StatusCadastro.PENDENTE
+                    ? "Seu cadastro está aguardando aprovação de um administrador."
+                    : "Seu cadastro foi recusado. Entre em contato com o administrador.");
         return new TokenDTO(tokens.gerar(usuario), usuario.getNome(), usuario.getPerfil().name());
     }
 }

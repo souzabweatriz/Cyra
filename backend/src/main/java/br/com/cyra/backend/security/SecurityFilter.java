@@ -31,7 +31,7 @@ public class SecurityFilter extends OncePerRequestFilter {
             String email = tokens.validarEObterEmail(authorization.substring(7));
             if (email != null) {
                 Usuario usuario = usuarios.findByEmail(email).orElse(null);
-                if (usuario != null) {
+                if (usuario != null && usuario.getStatus() == br.com.cyra.backend.model.StatusCadastro.APROVADO) {
                     var authentication = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);

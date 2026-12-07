@@ -25,7 +25,9 @@ public class ClienteImportacaoController {
 
     @PostMapping("/importar")
     @Transactional
-    public ResponseEntity<Map<String, Integer>> importar(@RequestBody List<@Valid ClienteImportacaoDTO> dados) {
+    public ResponseEntity<Map<String, Integer>> importar(@jakarta.validation.constraints.NotEmpty
+        @jakarta.validation.constraints.Size(max = 10000)
+        @RequestBody List<@jakarta.validation.constraints.NotNull @Valid ClienteImportacaoDTO> dados) {
         List<Cliente> clientes = dados.stream().map(this::mapear).toList();
         clienteRepository.saveAll(clientes);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
