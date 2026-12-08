@@ -1,6 +1,6 @@
 # Cyra — Inteligência de Dados
 
-Para publicar o front na Vercel e as APIs Java e Python na Azure, siga [DEPLOY.md](DEPLOY.md).
+Para publicar o front na Vercel, as APIs no Render e o PostgreSQL no Neon, siga [DEPLOY_RENDER_NEON.md](DEPLOY_RENDER_NEON.md). O fluxo anterior com Azure está em [DEPLOY.md](DEPLOY.md).
 
 Plataforma de importação, validação e análise de clientes, com a identidade visual do Cyra e os recursos funcionais do projeto de referência.
 
